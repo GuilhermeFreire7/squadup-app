@@ -388,6 +388,54 @@ Segunda rodada (2026-12-02):
 Diagramas gerados por `tcc/scripts/gerar_diagramas.py` (matplotlib). **Pendente:** compilar o PDF
 localmente (não há TeX nesta máquina) e conferir a paginação.
 
+## TCC — versão 2 após banca simulada (2026-12-02) 🟡
+
+`tcc/TCC_v2.tex` + `tcc/references_v2.bib` (o `TCC.tex` original ficou intacto). Aplica a revisão
+de banca simulada: DSR na metodologia, seção de confiança e reputação, 26 referências, ABNT
+(abntex2cite, quadros, "Fonte:", folha de aprovação, siglas, resumo em parágrafo único),
+verificação × validação, quadro de defeitos por procedimento e limitações técnicas confirmadas no
+código (data passada, JWT 24 h, SQLite nos testes). Depois da correção de banimento, recusa e
+trava de vaga (seção abaixo), a v2 passou a descrever esse código: OE5 "atendido", UC02 FE3,
+UC07 FE2, UC10 FA1, UC16 FE2, 659 testes. **Só vale após merge, deploy e nova build EAS.**
+
+- **Pendente (autor):** 10 marcações `\pendente{}` em vermelho (banca, bases da revisão, data da
+  observação dos concorrentes, modelos dos aparelhos, outras ferramentas de IA), 2 `% REVISAR` e
+  as datas de acesso no `.bib`.
+- **Conflito com o orientador:** a revisão de 01/12 removeu a tabela de defeitos e as datas; a v2
+  reintroduz um quadro de defeitos por procedimento e períodos (abr., mai.–nov. 2026). Decidir.
+- Não compilado (sem TeX local): compilar no Overleaf e conferir o log.
+
+## Recusa de solicitação e conta banida no app (2026-12-02) 🟢 mergeado (app #38, back #83)
+
+Par do back `feat/banimento-recusa-trava-vaga` (ver `squadup-back/.status/queue.md`). Mergeados
+em `dev` (app `4dac1be`, back `ff62ec9`); a API em produção já expõe a rota de recusa.
+
+**Teste ponta a ponta (2026-12-02), contra um PostgreSQL 15 local descartável:**
+
+- Migração completa + `downgrade -1` + `upgrade` + `alembic check` no PostgreSQL: ok
+  (enum com `REJECTED`, `users.is_banned` default `false`).
+- Corrida pela última vaga (12 joins / 6 approves simultâneos, 5 rodadas cada, limite 2): versão
+  nova 0/10 rodadas acima do limite; versão anterior (`1834cc6`) 9/10, com até 6 confirmados.
+- Playwright (`scripts/e2e-recusa-banimento.ts`, `npm run web`): 2/2 passando, duas vezes.
+  Recusa: pedido pela UI → organizador vê Recusar/Aprovar → recusa → as duas telas se atualizam
+  pelo polling → `REQUEST_REJECTED` → "Minhas partidas" vazia. Banimento: sessão aberta →
+  polling autenticado recebe 403 em até 30 s, sem ação → volta ao Welcome → login mostra
+  "conta suspensa". Recusar e banir em si vão pela API: o `Alert` do react-native-web é vazio.
+- Observações: rotas públicas tratam o banido como anônimo (a desconexão espera a primeira
+  requisição autenticada, ≤ 30 s); o nome do solicitante trunca ao lado dos dois botões.
+
+- `ParticipantList`: botão "Recusar" (organizador) com confirmação em `useMatchParticipation.reject`.
+- `MatchDetailActions` (novo, dumb): rodapé extraído da `MatchDetailScreen` (complexidade 17 → ok);
+  estado "Solicitação recusada pelo organizador".
+- `join` mostra a mensagem da API (`MATCH_FULL`, `REQUEST_REJECTED`) em vez de "Tente novamente".
+- `client.ts`: `setAccountBlockedHandler` em `403 ACCOUNT_BANNED` fora de `/auth/*`; o
+  `AuthContext` encerra a sessão e mostra "Conta suspensa" uma vez.
+- Push `participation_rejected` → `MatchDetail`.
+- Testes: 421 passando (63 suítes), cobertura de linhas 80,1%; `tsc` e lint limpos nos arquivos
+  alterados. O `npm run lint` do repositório inteiro falha neste Windows por CRLF do
+  `core.autocrlf=true` em arquivos não alterados (pré-existente; no CI Linux os arquivos são LF).
+- **Pendente:** build EAS nova e teste em aparelho (recusar, banir com a conta logada).
+
 ---
 
 ## Progresso geral
