@@ -19,3 +19,6 @@ yarn-error.*
 .claude
 # Firebase (push no Android): vai para o EAS como variável de arquivo, não para o Git
 google-services.json
+
+# Monografia (TCC): mantida apenas localmente
+tcc/
