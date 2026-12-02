@@ -10,6 +10,7 @@ export interface PushNotificationData {
     | "new_message"
     | "match_closed"
     | "participation_approved"
+    | "participation_rejected"
     | "join_request"
     | "participant_joined";
   matchId: string;
@@ -33,6 +34,7 @@ export function navigateFromPushNotification(data: PushNotificationData): void {
       return;
     case "match_closed":
     case "participation_approved":
+    case "participation_rejected":
     case "join_request":
     case "participant_joined":
       navigationRef.navigate("MatchDetail", { matchId: data.matchId });

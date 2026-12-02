@@ -74,3 +74,7 @@ export async function approveParticipant(
 ): Promise<ApiMatchSummary> {
   return apiClient.post<ApiMatchSummary>(`/matches/${matchId}/participants/${userId}/approve`);
 }
+
+export async function rejectParticipant(matchId: string, userId: string): Promise<ApiMatchSummary> {
+  return apiClient.post<ApiMatchSummary>(`/matches/${matchId}/participants/${userId}/reject`);
+}

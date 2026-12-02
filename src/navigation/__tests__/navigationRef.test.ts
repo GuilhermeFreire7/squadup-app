@@ -33,6 +33,12 @@ describe("navigateFromPushNotification", () => {
     expect(navigateSpy).toHaveBeenCalledWith("MatchDetail", { matchId: "match-2" });
   });
 
+  it("navega para MatchDetail em participation_rejected", () => {
+    navigateFromPushNotification({ type: "participation_rejected", matchId: "match-5" });
+
+    expect(navigateSpy).toHaveBeenCalledWith("MatchDetail", { matchId: "match-5" });
+  });
+
   it("navega para MatchDetail em participation_approved", () => {
     navigateFromPushNotification({ type: "participation_approved", matchId: "match-3" });
 

@@ -8,11 +8,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Avatar from "../components/Avatar";
 import Badge from "../components/Badge";
-import Button from "../components/Button";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Header from "../components/Header";
 import LoadingState from "../components/LoadingState";
+import MatchDetailActions from "../components/MatchDetailActions";
 import ParticipantList from "../components/ParticipantList";
 import RatingStars from "../components/RatingStars";
 import SectionCard from "../components/SectionCard";
@@ -61,7 +61,7 @@ export default function MatchDetailScreen() {
   const { user } = useAuth();
   // Polling só com a tela em foco: com o chat ou um perfil aberto por cima, ele para.
   const isFocused = useIsFocused();
-  const { match, userStatus, isLoading, isError, refetch, join, cancel, close, approve } =
+  const { match, userStatus, isLoading, isError, refetch, join, cancel, close, approve, reject } =
     useMatchParticipation(matchId, user, { poll: isFocused });
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
@@ -92,71 +92,10 @@ export default function MatchDetailScreen() {
     );
   }
 
-  const isMatchOver = match.status === "closed" || match.status === "cancelled";
-  const isMatchFull = match.status === "full" && userStatus !== "confirmed";
   const nonOpenStatus = match.status !== "open" ? statusLabel[match.status] : null;
   const sportMeta = SPORT_META[match.sport];
   const bottomPadding = Math.max(insets.bottom, 16);
   const isOrganizer = match.organizer.id === user?.id;
-  const canClose = isOrganizer && !isMatchOver;
-
-  let bottomAction: React.ReactNode;
-  if (isMatchOver) {
-    bottomAction = (
-      <View className="gap-3">
-        <Button label="Partida encerrada" onPress={() => {}} disabled fullWidth />
-        {match.status === "closed" && userStatus === "confirmed" && (
-          <Button
-            label="Avaliar participantes"
-            icon="star-outline"
-            onPress={() => navigation.navigate("PostMatchRating", { matchId: match.id })}
-            variant="ghost"
-            fullWidth
-          />
-        )}
-      </View>
-    );
-  } else if (userStatus === "confirmed") {
-    bottomAction = (
-      <View className="gap-3">
-        <View className="flex-row items-center justify-center gap-2 bg-success-50 rounded-control py-2.5">
-          <MaterialCommunityIcons
-            name="check-circle-outline"
-            size={18}
-            color={colors.successText}
-          />
-          <Text className="text-label text-success-700">Você está confirmado</Text>
-        </View>
-        <Button
-          label="Chat da partida"
-          icon="chat-outline"
-          onPress={() => navigation.navigate("MatchChat", { matchId: match.id })}
-          fullWidth
-        />
-        {/* O organizador não sai da própria partida (a API recusa com ORGANIZER_CANNOT_LEAVE). */}
-        {!isOrganizer && (
-          <Button label="Cancelar participação" onPress={cancel} variant="ghost" fullWidth />
-        )}
-        {canClose && <Button label="Encerrar partida" onPress={close} variant="danger" fullWidth />}
-      </View>
-    );
-  } else if (userStatus === "pending") {
-    bottomAction = (
-      <View className="gap-3">
-        <View className="flex-row items-center justify-center gap-2 bg-warning-50 rounded-control py-2.5">
-          <MaterialCommunityIcons name="clock-outline" size={18} color={colors.warningText} />
-          <Text className="text-label text-warning-700">Aguardando aprovação</Text>
-        </View>
-        <Button label="Cancelar solicitação" onPress={cancel} variant="ghost" fullWidth />
-      </View>
-    );
-  } else if (isMatchFull) {
-    bottomAction = <Button label="Partida lotada" onPress={() => {}} disabled fullWidth />;
-  } else {
-    bottomAction = (
-      <Button label="Participar" icon="account-plus-outline" onPress={join} size="lg" fullWidth />
-    );
-  }
 
   return (
     <View className="flex-1 bg-secondary-50">
@@ -271,6 +210,7 @@ export default function MatchDetailScreen() {
               participants={match.participants}
               onPress={(userId) => navigation.navigate("PublicProfile", { userId })}
               onApprove={isOrganizer ? approve : undefined}
+              onReject={isOrganizer ? reject : undefined}
             />
           </SectionCard>
         </View>
@@ -281,7 +221,16 @@ export default function MatchDetailScreen() {
         className="bg-white px-5 pt-4 border-t border-secondary-200"
         style={[shadows.overlay, { paddingBottom: bottomPadding }]}
       >
-        {bottomAction}
+        <MatchDetailActions
+          matchStatus={match.status}
+          userStatus={userStatus}
+          isOrganizer={isOrganizer}
+          onJoin={join}
+          onCancel={cancel}
+          onClose={close}
+          onOpenChat={() => navigation.navigate("MatchChat", { matchId: match.id })}
+          onRate={() => navigation.navigate("PostMatchRating", { matchId: match.id })}
+        />
       </View>
     </View>
   );

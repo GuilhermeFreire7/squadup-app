@@ -112,8 +112,18 @@ Outras discrepâncias em Match:
 
 ### 2.3 Participant / ParticipationStatus
 
-`ParticipationStatus` (`confirmed`\|`pending`\|`cancelled`) — **paridade total** de valores
-entre `app/models/enums.py:ParticipationStatus` e `types.ParticipationStatus`.
+`ParticipationStatus` (`confirmed`\|`pending`\|`cancelled`\|`rejected`) — **paridade total** de
+valores entre `app/models/enums.py:ParticipationStatus` e `types.ParticipationStatus`.
+
+**2026-12-02 (recusa, banimento e trava de vaga):**
+
+- `rejected`: solicitação recusada por `POST /matches/{id}/participants/{userId}/reject`
+  (organizador). Novo `join` do mesmo usuário → `400 REQUEST_REJECTED`; a partida some de
+  `GET /users/me/matches` para ele. Push `participation_rejected` → `MatchDetail`.
+- Conta banida (`PATCH /reports/{id}` com `ban`): `403 ACCOUNT_BANNED` no login, no refresh e em
+  qualquer rota autenticada. O `client.ts` chama `setAccountBlockedHandler` fora das rotas
+  `/auth/*`, e o `AuthContext` encerra a sessão local com o alerta "Conta suspensa".
+- `join` e `approve` usam `SELECT ... FOR UPDATE` na partida (sem mudança de contrato).
 
 `ParticipantRead.status` no backend é tipado como `str` solto (não o enum) — obs. só relevante
 para quem for tocar no backend, não afeta o front.

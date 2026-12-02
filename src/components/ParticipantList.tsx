@@ -13,9 +13,12 @@ interface ParticipantListProps {
   readonly onPress?: (userId: string) => void;
   /** Só o organizador pode aprovar — omitir esconde a ação (D17). */
   readonly onApprove?: (userId: string) => void;
+  /** Só o organizador pode recusar — omitir esconde a ação. */
+  readonly onReject?: (userId: string, userName: string) => void;
 }
 
-function ParticipantList({ participants, onPress, onApprove }: ParticipantListProps) {
+/** Recusados e cancelados não aparecem: a lista mostra só confirmados e pendentes. */
+function ParticipantList({ participants, onPress, onApprove, onReject }: ParticipantListProps) {
   const confirmed = participants.filter((p) => p.status === "confirmed");
   const pending = participants.filter((p) => p.status === "pending");
 
@@ -66,6 +69,14 @@ function ParticipantList({ participants, onPress, onApprove }: ParticipantListPr
             </Text>
             <Text className="text-caption text-warning-700">Aguardando aprovação</Text>
           </View>
+          {onReject && (
+            <Button
+              label="Recusar"
+              size="sm"
+              variant="ghost"
+              onPress={() => onReject(user.id, user.name)}
+            />
+          )}
           {onApprove && (
             <Button label="Aprovar" size="sm" variant="ghost" onPress={() => onApprove(user.id)} />
           )}
