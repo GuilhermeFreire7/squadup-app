@@ -360,6 +360,36 @@ no backend (D16); único contrato genuinamente quebrado é a ação de moderaç�
 
 ---
 
+## TCC — revisão pedida pelo orientador (2026-12-01) 🟢
+
+Branch `docs/tcc-push-minhas-partidas`, ainda não commitado. `tcc/TCC.tex` reestruturado em 5
+capítulos (o cronograma saiu; o capítulo 5 de implementação foi fundido ao 4):
+
+1. Cronograma, datas, histórico de entregas e tabela de defeitos removidos; texto em tom de artigo.
+2. Pilar de saúde removido por completo (opção "remover" das duas sugeridas pelo orientador).
+3. Revisão geral de redação (advérbios, coesão, prolixidade).
+4. Diagrama UML de casos de uso (`tcc/assets/casos-de-uso.png`) + tabela-resumo; 16 casos de uso
+   (UC01–UC16) com fluxo principal, FA e FE, um caso de uso por descrição.
+5. Capítulo 4 = arquitetura + modelo de dados + navegação (mapa `tcc/assets/navegacao.png` e todas
+   as telas) + implementação + segurança + testes + implantação + validação.
+6. Glossário técnico virou "Tecnologias adotadas" no capítulo 3 (front-end, back-end, infra).
+7. Toda figura e tabela é citada no texto antes de aparecer.
+
+Segunda rodada (2026-12-02):
+
+- Nada em fonte monoespaçada: `\texttt` virou itálico e `\urlstyle{same}` foi adicionado.
+- `beginpenalty=10000` no `\setlist` impede a quebra de página entre "Fluxo principal:" (ou
+  qualquer texto que introduz uma lista) e o primeiro item.
+- Links dos repositórios públicos (squadup-app e squadup-back) em notas de rodapé, no cap. 3.
+- Diagrama ER refeito a partir dos modelos da API, em formato vetorial (`tcc/assets/er-diagrama.pdf`,
+  em página própria, com legenda da notação pé de galinha). O `er-diagrama.png` antigo foi removido.
+- Mapa de navegação: a moldura "Usuário não autenticado" passa a conter todas as caixas.
+
+Diagramas gerados por `tcc/scripts/gerar_diagramas.py` (matplotlib). **Pendente:** compilar o PDF
+localmente (não há TeX nesta máquina) e conferir a paginação.
+
+---
+
 ## Progresso geral
 
 **Total de tarefas:** 86 (70 do protótipo + 16 da fila de integração, Fase 13) + Fase 15 (5/5, sessão 38)
