@@ -47,6 +47,22 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   onUnauthorized = handler;
 }
 
+/** Código da API para conta banida pela moderação (`403`). */
+export const ACCOUNT_BANNED_CODE = "ACCOUNT_BANNED";
+
+/**
+ * Chamado quando uma requisição autenticada recebe `403 ACCOUNT_BANNED`: a conta foi banida e a
+ * sessão não serve mais. Renovar não adianta (a API também recusa o refresh), então quem
+ * registrou o handler (o `AuthContext`) encerra a sessão local. Nas rotas de autenticação o erro
+ * só é propagado, porque a própria tela (ex.: login) exibe a mensagem.
+ */
+type AccountBlockedHandler = (message: string) => void;
+let onAccountBlocked: AccountBlockedHandler | null = null;
+
+export function setAccountBlockedHandler(handler: AccountBlockedHandler | null): void {
+  onAccountBlocked = handler;
+}
+
 const AUTH_PATHS_WITHOUT_RETRY = new Set([
   "/auth/login",
   "/auth/register",
@@ -154,7 +170,11 @@ async function request<T>(
         return request<T>(method, path, options, true);
       }
     }
-    throw new ApiError(response.status, await parseErrorPayload(response));
+    const error = new ApiError(response.status, await parseErrorPayload(response));
+    if (error.code === ACCOUNT_BANNED_CODE && !AUTH_PATHS_WITHOUT_RETRY.has(path)) {
+      onAccountBlocked?.(error.message);
+    }
+    throw error;
   }
 
   if (response.status === 204) {

@@ -2,7 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { Alert } from "react-native";
 
-import { approveParticipant, closeMatch, joinMatch, leaveMatch } from "../services/api/matches";
+import { ApiError } from "../services/api/client";
+import {
+  approveParticipant,
+  closeMatch,
+  joinMatch,
+  leaveMatch,
+  rejectParticipant,
+} from "../services/api/matches";
 import { queryKeys } from "../services/queryKeys";
 import type { MatchDetail, ParticipationStatus, PublicUser } from "../types";
 import { useMatchDetail, type UseMatchDetailOptions } from "./useMatchDetail";
@@ -18,6 +25,8 @@ export interface UseMatchParticipationResult {
   cancel: () => void;
   close: () => void;
   approve: (userId: string) => Promise<void>;
+  /** Pede confirmação e recusa a solicitação pendente de `userId` (só o organizador). */
+  reject: (userId: string, userName: string) => void;
 }
 
 export function useMatchParticipation(
@@ -45,8 +54,10 @@ export function useMatchParticipation(
     try {
       await joinMatch(matchId);
       invalidate();
-    } catch {
-      Alert.alert("Não foi possível participar", "Tente novamente em instantes.");
+    } catch (err) {
+      // Erros de negócio (partida lotada, solicitação recusada) têm mensagem própria da API.
+      const message = err instanceof ApiError ? err.message : "Tente novamente em instantes.";
+      Alert.alert("Não foi possível participar", message);
     }
   }, [match, matchId, invalidate]);
 
@@ -98,5 +109,30 @@ export function useMatchParticipation(
     [matchId, invalidate]
   );
 
-  return { match, userStatus, isLoading, isError, refetch, join, cancel, close, approve };
+  const reject = useCallback(
+    (userId: string, userName: string) => {
+      Alert.alert(
+        "Recusar solicitação",
+        `${userName} não poderá pedir para entrar nesta partida de novo.`,
+        [
+          { text: "Voltar", style: "cancel" },
+          {
+            text: "Recusar",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                await rejectParticipant(matchId, userId);
+                invalidate();
+              } catch {
+                Alert.alert("Não foi possível recusar", "Tente novamente em instantes.");
+              }
+            },
+          },
+        ]
+      );
+    },
+    [matchId, invalidate]
+  );
+
+  return { match, userStatus, isLoading, isError, refetch, join, cancel, close, approve, reject };
 }

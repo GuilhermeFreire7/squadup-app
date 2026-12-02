@@ -4,7 +4,8 @@ export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
 
 export type MatchStatus = "open" | "full" | "pending_approval" | "closed" | "cancelled";
 
-export type ParticipationStatus = "confirmed" | "pending" | "cancelled";
+/** `rejected`: solicitação recusada pelo organizador; o usuário não pode pedir de novo. */
+export type ParticipationStatus = "confirmed" | "pending" | "cancelled" | "rejected";
 
 export type ReportReason =
   | "bad_behavior"
@@ -78,7 +79,8 @@ export interface MatchDetail extends MatchSummary {
 export interface MyMatch extends MatchSummary {
   isOrganizer: boolean;
   /** `null` quando o organizador não consta como participante (partidas antigas). */
-  myStatus: Exclude<ParticipationStatus, "cancelled"> | null;
+  /** A API não lista partidas canceladas nem recusadas em `GET /users/me/matches`. */
+  myStatus: Exclude<ParticipationStatus, "cancelled" | "rejected"> | null;
   /** Pedidos de entrada esperando aprovação. Sempre 0 para quem não organiza. */
   pendingRequests: number;
   /** Encerrada, cancelada ou com data já passada. */

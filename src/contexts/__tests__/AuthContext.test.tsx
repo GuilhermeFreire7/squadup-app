@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import React from "react";
+import { Alert } from "react-native";
 
 import { apiClient, getAuthToken } from "../../services/api/client";
 import { queryClient } from "../../services/queryClient";
@@ -379,5 +380,50 @@ describe("AuthContext", () => {
 
     expect(data).toEqual({ id: "match-1" });
     expect(getAuthToken()).toBe("acc-new");
+  });
+
+  it("conta banida: 403 ACCOUNT_BANNED encerra a sessão local e avisa uma vez só", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockNoSavedSession();
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitForBootToFinish(result);
+
+    mockFetchSequence([
+      {
+        status: 200,
+        body: { access_token: "acc-1", refresh_token: "ref-1", token_type: "bearer" },
+      },
+      { status: 200, body: MY_PROFILE_BODY },
+    ]);
+    await act(async () => {
+      await result.current.login("ana@email.com", "senha123");
+    });
+    expect(result.current.isAuthenticated).toBe(true);
+
+    const banned = {
+      status: 403,
+      body: {
+        detail: {
+          code: "ACCOUNT_BANNED",
+          message: "Esta conta foi suspensa pela moderação do SquadUp.",
+        },
+      },
+    };
+    mockFetchSequence([banned, banned]);
+    await act(async () => {
+      await Promise.allSettled([
+        apiClient.get("/matches/match-1"),
+        apiClient.get("/users/me/matches"),
+      ]);
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.user).toBeNull();
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Conta suspensa",
+      "Esta conta foi suspensa pela moderação do SquadUp."
+    );
+    alertSpy.mockRestore();
   });
 });

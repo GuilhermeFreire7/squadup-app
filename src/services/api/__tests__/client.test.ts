@@ -1,4 +1,63 @@
-import { apiClient, ApiError, isNetworkError, setAuthToken } from "../client";
+import {
+  apiClient,
+  ApiError,
+  isNetworkError,
+  setAccountBlockedHandler,
+  setAuthToken,
+} from "../client";
+
+const BANNED_BODY = {
+  detail: {
+    code: "ACCOUNT_BANNED",
+    message: "Esta conta foi suspensa pela moderação do SquadUp.",
+  },
+};
+
+describe("apiClient — conta banida", () => {
+  const onBlocked = jest.fn();
+
+  beforeEach(() => setAccountBlockedHandler(onBlocked));
+
+  afterEach(() => {
+    setAccountBlockedHandler(null);
+    onBlocked.mockReset();
+    jest.restoreAllMocks();
+  });
+
+  function mockBanned(status = 403, body: unknown = BANNED_BODY) {
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status,
+      json: async () => body,
+    }) as jest.Mock;
+  }
+
+  it("avisa o handler e lança ApiError em 403 ACCOUNT_BANNED numa rota autenticada", async () => {
+    mockBanned();
+
+    await expect(apiClient.get("/matches/match-1")).rejects.toMatchObject({
+      status: 403,
+      code: "ACCOUNT_BANNED",
+    });
+    expect(onBlocked).toHaveBeenCalledWith("Esta conta foi suspensa pela moderação do SquadUp.");
+  });
+
+  it("não avisa o handler no login: a própria tela mostra a mensagem", async () => {
+    mockBanned();
+
+    await expect(apiClient.post("/auth/login", { email: "a@b.c" })).rejects.toBeInstanceOf(
+      ApiError
+    );
+    expect(onBlocked).not.toHaveBeenCalled();
+  });
+
+  it("não avisa o handler em outros 403", async () => {
+    mockBanned(403, { detail: { code: "ADMIN_ONLY", message: "Apenas administradores." } });
+
+    await expect(apiClient.get("/reports")).rejects.toMatchObject({ code: "ADMIN_ONLY" });
+    expect(onBlocked).not.toHaveBeenCalled();
+  });
+});
 
 function mockFetchOnce(status: number, body: unknown) {
   globalThis.fetch = jest.fn().mockResolvedValue({

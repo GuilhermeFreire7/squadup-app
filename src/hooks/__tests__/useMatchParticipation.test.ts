@@ -109,6 +109,67 @@ describe("useMatchParticipation — leitura de status", () => {
     );
     expect(result.current.userStatus).toBeNull();
   });
+
+  it("retorna userStatus rejected quando o organizador recusou a solicitação", async () => {
+    const result = await renderParticipation(
+      apiMatchDetail({ participants: [{ user: GUILHERME, status: "rejected" }] })
+    );
+    expect(result.current.userStatus).toBe("rejected");
+  });
+});
+
+describe("useMatchParticipation — reject()", () => {
+  it("reject() pede confirmação citando o solicitante", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const result = await renderParticipation(apiMatchDetail());
+
+    act(() => result.current.reject("u3", "Bruno Lima"));
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Recusar solicitação",
+      "Bruno Lima não poderá pedir para entrar nesta partida de novo.",
+      expect.any(Array)
+    );
+    alertSpy.mockRestore();
+  });
+
+  it("confirmar reject chama POST /matches/{id}/participants/{userId}/reject", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
+      const confirm = (buttons as { text?: string; onPress?: () => void }[]).find(
+        (b) => b.text === "Recusar"
+      );
+      confirm?.onPress?.();
+    });
+    const result = await renderParticipation(apiMatchDetail());
+
+    mockFetchSequence([{ status: 200, body: apiMatchDetail() }]);
+    await act(async () => {
+      result.current.reject("u3", "Bruno Lima");
+    });
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/matches/match-1/participants/u3/reject"),
+      expect.objectContaining({ method: "POST" })
+    );
+    alertSpy.mockRestore();
+  });
+
+  it("desistir da recusa não chama a API", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
+      const back = (buttons as { text?: string; onPress?: () => void }[]).find(
+        (b) => b.text === "Voltar"
+      );
+      back?.onPress?.();
+    });
+    const result = await renderParticipation(apiMatchDetail());
+    const fetchMock = globalThis.fetch as jest.Mock;
+    const callsBefore = fetchMock.mock.calls.length;
+
+    act(() => result.current.reject("u3", "Bruno Lima"));
+
+    expect(fetchMock.mock.calls).toHaveLength(callsBefore);
+    alertSpy.mockRestore();
+  });
 });
 
 describe("useMatchParticipation — join()", () => {
@@ -140,6 +201,48 @@ describe("useMatchParticipation — join()", () => {
     });
 
     expect(alertSpy).toHaveBeenCalled();
+    alertSpy.mockRestore();
+  });
+
+  it("join() mostra a mensagem da API quando a solicitação já foi recusada", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const result = await renderParticipation(apiMatchDetail());
+
+    mockFetchSequence([
+      {
+        status: 400,
+        body: {
+          detail: {
+            code: "REQUEST_REJECTED",
+            message: "O organizador recusou sua solicitação para esta partida.",
+          },
+        },
+      },
+    ]);
+    await act(async () => {
+      await result.current.join();
+    });
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Não foi possível participar",
+      "O organizador recusou sua solicitação para esta partida."
+    );
+    alertSpy.mockRestore();
+  });
+
+  it("join() usa mensagem genérica em falha de rede", async () => {
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const result = await renderParticipation(apiMatchDetail());
+
+    globalThis.fetch = jest.fn().mockRejectedValue(new TypeError("Network request failed"));
+    await act(async () => {
+      await result.current.join();
+    });
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Não foi possível participar",
+      "Tente novamente em instantes."
+    );
     alertSpy.mockRestore();
   });
 });

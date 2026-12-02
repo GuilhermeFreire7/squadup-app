@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Alert } from "react-native";
 
 import { useNotificationRegistration } from "../hooks/useNotificationRegistration";
 import { toMyProfile } from "../services/adapters/user";
 import { loginRequest, logoutRequest, refreshRequest, registerRequest } from "../services/api/auth";
-import { ApiError, setUnauthorizedHandler } from "../services/api/client";
+import { ApiError, setAccountBlockedHandler, setUnauthorizedHandler } from "../services/api/client";
 import { fetchMyProfile, updateMyProfile } from "../services/api/users";
 import { queryClient } from "../services/queryClient";
 import {
@@ -52,6 +53,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingEmail, setPendingEmail] = useState("");
   const [pendingPassword, setPendingPassword] = useState("");
   const [pendingAge, setPendingAge] = useState(0);
+  // Várias requisições em paralelo podem receber ACCOUNT_BANNED ao mesmo tempo: avisa uma vez só.
+  const accountBlockedNotified = useRef(false);
 
   const { registerForPushNotifications } = useNotificationRegistration();
 
@@ -86,6 +89,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    setAccountBlockedHandler((message) => {
+      if (accountBlockedNotified.current) return;
+      accountBlockedNotified.current = true;
+      void clearTokens();
+      queryClient.clear();
+      setUser(null);
+      setIsAuthenticated(false);
+      Alert.alert("Conta suspensa", message);
+    });
+
     (async () => {
       const token = await restoreAuthToken();
       if (!token) {
@@ -104,11 +117,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     })();
 
-    return () => setUnauthorizedHandler(null);
+    return () => {
+      setUnauthorizedHandler(null);
+      setAccountBlockedHandler(null);
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
     const tokens = await loginRequest(email, password);
+    accountBlockedNotified.current = false;
     await saveTokens(tokens);
     const profile = await fetchMyProfile();
     setUser(toMyProfile(profile));
