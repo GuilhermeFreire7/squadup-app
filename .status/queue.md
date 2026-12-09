@@ -436,7 +436,7 @@ em `dev` (app `4dac1be`, back `ff62ec9`); a API em produção já expõe a rota 
   `core.autocrlf=true` em arquivos não alterados (pré-existente; no CI Linux os arquivos são LF).
 - **Pendente:** build EAS nova e teste em aparelho (recusar, banir com a conta logada).
 
-## Coerência dos dados da demo e moderação resolvida (2026-12-09) 🟡 falta aplicar em produção
+## Coerência dos dados da demo e moderação resolvida (2026-12-09) 🟡 PRs abertos (app #40, back #84)
 
 Achados em teste no aparelho. Fica fora da monografia, por decisão do autor.
 
@@ -454,10 +454,11 @@ Achados em teste no aparelho. Fica fora da monografia, por decisão do autor.
   passou a exigir aprovação (tinha solicitação pendente); `report-1`/`report-2` deixaram de citar
   partidas futuras. `app/tests/test_seed.py` (back) agora confere essas regras. `src/mocks`
   alinhados.
-- **Pendente (autor):** rodar no Neon o SQL de `squadup-back/scripts/producao/` (transação única,
-  validado num PostgreSQL 15 local com o seed antigo, idempotente); não há `DATABASE_URL` de
-  produção nesta máquina. Partidas canceladas criadas em testes no aparelho ("Basquete da Lagoa",
-  "Pelada na praia", "Pelada no Jardim Oceanico") ficam fora do SQL: decidir à parte.
+- **Produção:** SQL de `squadup-back/scripts/producao/` aplicado no Neon em 2026-12-09 (ensaio
+  com `ROLLBACK` antes; conexão pela `NEON_CONNECTION_STRING` deste `.env`, sem exibir).
+- **Partidas canceladas de teste** ("Basquete da Lagoa", "Pelada na praia", "Pelada no Jardim
+  Oceanico"): apagadas de produção a pedido do autor, porque o app não cancela partidas e o status
+  tinha sido posto fora do app. SQL em `squadup-back/scripts/producao/`. Falta só o merge dos PRs.
 
 ---
 
