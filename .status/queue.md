@@ -456,9 +456,9 @@ Achados em teste no aparelho. Fica fora da monografia, por decisão do autor.
   alinhados.
 - **Produção:** SQL de `squadup-back/scripts/producao/` aplicado no Neon em 2026-12-09 (ensaio
   com `ROLLBACK` antes; conexão pela `NEON_CONNECTION_STRING` deste `.env`, sem exibir).
-- **Pendente (autor):** decidir o destino das 3 partidas de teste com status `cancelled` ("Basquete
-  da Lagoa", "Pelada na praia", "Pelada no Jardim Oceanico"). O app não cancela partidas, então
-  esse status foi posto fora do app.
+- **Partidas canceladas de teste** ("Basquete da Lagoa", "Pelada na praia", "Pelada no Jardim
+  Oceanico"): apagadas de produção a pedido do autor, porque o app não cancela partidas e o status
+  tinha sido posto fora do app. SQL em `squadup-back/scripts/producao/`. Falta só o merge dos PRs.
 
 ---
 
