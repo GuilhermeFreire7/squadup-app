@@ -166,6 +166,50 @@ describe("ReportDetailScreen — ações administrativas", () => {
     );
   });
 
+  it.each([
+    ["archived", "Arquivada", "A denúncia foi arquivada sem punição ao usuário."],
+    ["warned", "Usuário advertido", "O usuário recebeu uma advertência formal."],
+    ["banned", "Usuário banido", "O usuário foi banido da plataforma."],
+  ])(
+    "denúncia %s não oferece ações e mostra a resolução",
+    async (status, statusLabel, resolution) => {
+      mockFetchByRoute({ "/reports": { status: 200, body: [apiReport({ status })] } });
+      renderWithQueryClient();
+      await waitFor(() => expect(screen.getByText(statusLabel)).toBeTruthy());
+      expect(screen.getByText("Resolução")).toBeTruthy();
+      expect(screen.getByText(resolution, { exact: false })).toBeTruthy();
+      expect(screen.queryByText("Ações administrativas")).toBeNull();
+      expect(screen.queryByText("Arquivar denúncia")).toBeNull();
+      expect(screen.queryByText("Advertir usuário")).toBeNull();
+      expect(screen.queryByText("Banir usuário")).toBeNull();
+    }
+  );
+
+  it("se a API recusar a ação, avisa e permanece na tela", async () => {
+    mockFetchByRoute({
+      "/reports/report-1": {
+        status: 400,
+        body: {
+          detail: { code: "REPORT_ALREADY_RESOLVED", message: "Esta denúncia já foi resolvida." },
+        },
+      },
+      "/reports": { status: 200, body: [apiReport()] },
+    });
+    (Alert.alert as jest.Mock).mockImplementationOnce((_title, _msg, buttons) => {
+      buttons[1].onPress?.();
+    });
+    renderWithQueryClient();
+    await waitFor(() => expect(screen.getByText("Advertir usuário")).toBeTruthy());
+    fireEvent.press(screen.getByText("Advertir usuário"));
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        "Não foi possível aplicar a ação",
+        "Tente novamente em instantes."
+      )
+    );
+    expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
   it("cancelar a ação não envia PATCH", async () => {
     mockFetchByRoute({ "/reports": { status: 200, body: [apiReport()] } });
     (Alert.alert as jest.Mock).mockImplementationOnce(() => {});

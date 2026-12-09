@@ -90,23 +90,74 @@ describe("AdminDashboardScreen — renderização", () => {
   it("exibe estado vazio quando não há denúncias", async () => {
     mockFetchOnce([]);
     renderWithQueryClient();
-    await waitFor(() => expect(screen.getByText("Sem denúncias")).toBeTruthy());
-    expect(screen.getByText("Nenhuma denúncia pendente")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText("Tudo em dia. Novas denúncias aparecem aqui.")).toBeTruthy()
+    );
+    expect(screen.getAllByText("Nenhuma denúncia pendente").length).toBeGreaterThan(0);
   });
 });
 
-describe("AdminDashboardScreen — ordenação", () => {
-  it("exibe denúncias pendentes antes das já tratadas", async () => {
-    mockFetchOnce([
-      ...MOCK_REPORTS_API,
-      apiReport({ id: "report-3", status: "archived", reported_user: REPORTED_2 }),
-    ]);
+describe("AdminDashboardScreen — pendentes e resolvidas", () => {
+  const MIXED_REPORTS = [
+    ...MOCK_REPORTS_API,
+    apiReport({
+      id: "report-3",
+      status: "warned",
+      reported_user: { ...REPORTED_1, id: "user-5", name: "Thiago Ferreira" },
+    }),
+    apiReport({
+      id: "report-4",
+      status: "archived",
+      reported_user: { ...REPORTED_1, id: "user-2", name: "Ana Lima" },
+    }),
+  ];
+
+  function reportItemLabels(): string[] {
+    return screen
+      .getAllByRole("button")
+      .map((el) => String(el.props.accessibilityLabel ?? ""))
+      .filter((label) => label.startsWith("Denúncia contra"));
+  }
+
+  it("mostra as contagens de cada aba", async () => {
+    mockFetchOnce(MIXED_REPORTS);
+    renderWithQueryClient();
+    await waitFor(() => expect(screen.getByText("Pendentes (2)")).toBeTruthy());
+    expect(screen.getByText("Resolvidas (2)")).toBeTruthy();
+  });
+
+  it("abre na aba de pendentes, sem as denúncias já resolvidas", async () => {
+    mockFetchOnce(MIXED_REPORTS);
     renderWithQueryClient();
     await waitFor(() => expect(screen.getByLabelText("Denúncia contra Rafael Souza")).toBeTruthy());
-    const items = screen
-      .getAllByRole("button")
-      .filter((el) => String(el.props.accessibilityLabel ?? "").startsWith("Denúncia contra"));
-    expect(items[0].props.accessibilityLabel).toBe("Denúncia contra Rafael Souza");
+    expect(reportItemLabels()).toEqual([
+      "Denúncia contra Rafael Souza",
+      "Denúncia contra Juliana Costa",
+    ]);
+    expect(screen.getByLabelText("Denúncias pendentes").props.accessibilityState).toEqual({
+      selected: true,
+    });
+  });
+
+  it("a aba de resolvidas lista só as denúncias já decididas", async () => {
+    mockFetchOnce(MIXED_REPORTS);
+    renderWithQueryClient();
+    await waitFor(() => expect(screen.getByText("Resolvidas (2)")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Denúncias resolvidas"));
+    expect(reportItemLabels()).toEqual([
+      "Denúncia contra Thiago Ferreira",
+      "Denúncia contra Ana Lima",
+    ]);
+    expect(screen.getByText("Usuário advertido")).toBeTruthy();
+    expect(screen.getByText("Arquivada")).toBeTruthy();
+  });
+
+  it("a aba de resolvidas mostra estado vazio próprio", async () => {
+    mockFetchOnce(MOCK_REPORTS_API);
+    renderWithQueryClient();
+    await waitFor(() => expect(screen.getByText("Resolvidas (0)")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Denúncias resolvidas"));
+    expect(screen.getByText("Nenhuma denúncia resolvida")).toBeTruthy();
   });
 });
 

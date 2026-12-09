@@ -17,6 +17,21 @@ export const STATUS_LABELS: Record<ReportStatus, string> = {
   banned: "Usuário banido",
 };
 
+/**
+ * Arquivar, advertir e banir são decisões finais: o backend recusa uma segunda ação
+ * (`REPORT_ALREADY_RESOLVED`), então só a denúncia pendente aceita ação da moderação.
+ */
+export function isReportResolved(status: ReportStatus): boolean {
+  return status !== "pending";
+}
+
+/** O que a decisão significou, exibido no detalhe de uma denúncia já resolvida. */
+export const RESOLUTION_DESCRIPTIONS: Record<Exclude<ReportStatus, "pending">, string> = {
+  archived: "A denúncia foi arquivada sem punição ao usuário.",
+  warned: "O usuário recebeu uma advertência formal.",
+  banned: "O usuário foi banido da plataforma.",
+};
+
 /** Fundo vai na View e texto no Text — em React Native a cor do texto não herda. */
 export const STATUS_COLORS: Record<ReportStatus, { bg: string; text: string }> = {
   pending: { bg: "bg-warning-50", text: "text-warning-700" },

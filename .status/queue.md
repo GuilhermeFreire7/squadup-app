@@ -436,6 +436,29 @@ em `dev` (app `4dac1be`, back `ff62ec9`); a API em produção já expõe a rota 
   `core.autocrlf=true` em arquivos não alterados (pré-existente; no CI Linux os arquivos são LF).
 - **Pendente:** build EAS nova e teste em aparelho (recusar, banir com a conta logada).
 
+## Coerência dos dados da demo e moderação resolvida (2026-12-09) 🟡 falta aplicar em produção
+
+Achados em teste no aparelho. Fica fora da monografia, por decisão do autor.
+
+- **Moderação:** a `ReportDetailScreen` mostrava as 3 ações para qualquer status, e o backend
+  recusava (`REPORT_ALREADY_RESOLVED`) sem aviso, porque a mutation não tinha `onError`. Agora
+  só a denúncia pendente tem ações. A resolvida mostra o card "Resolução", e uma recusa da API
+  vira Alert. No `AdminDashboardScreen`, chips "Pendentes (n)" / "Resolvidas (n)" (arquivada,
+  advertido e banido são os estados finais, sem status novo). Helpers em `utils/reportLabels.ts`.
+- **Dados — regra do autor:** mesmo sendo dado de demonstração, só pode existir o que o app
+  produziria em uso real. O chat da `match-1` (20/12) dizia "Partida amanhã" (o chat mostra só a
+  hora, então "amanhã" é lido em relação a hoje). Aplicando a regra ao seed inteiro: saíram o
+  usuário "Sistema" (a API grava a mensagem de criação com o organizador como remetente), o
+  lembrete e o "vagas preenchidas" de sistema (a API não envia), e a `match-10` cancelada (não há
+  rota de cancelamento); toda partida ganhou a mensagem "Partida criada. Bem-vindos!"; a `match-2`
+  passou a exigir aprovação (tinha solicitação pendente); `report-1`/`report-2` deixaram de citar
+  partidas futuras. `app/tests/test_seed.py` (back) agora confere essas regras. `src/mocks`
+  alinhados.
+- **Pendente (autor):** rodar no Neon o SQL de `squadup-back/scripts/producao/` (transação única,
+  validado num PostgreSQL 15 local com o seed antigo, idempotente); não há `DATABASE_URL` de
+  produção nesta máquina. Partidas canceladas criadas em testes no aparelho ("Basquete da Lagoa",
+  "Pelada na praia", "Pelada no Jardim Oceanico") ficam fora do SQL: decidir à parte.
+
 ---
 
 ## Progresso geral
