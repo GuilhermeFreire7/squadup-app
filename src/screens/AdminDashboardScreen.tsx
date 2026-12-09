@@ -1,17 +1,23 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import Avatar from "../components/Avatar";
+import Chip from "../components/Chip";
 import EmptyState from "../components/EmptyState";
 import Header from "../components/Header";
 import { useReports } from "../hooks/useReports";
 import type { AppRootStackParamList } from "../navigation/types";
-import { colors, shadows } from "../theme";
+import { colors, shadows, type IconName } from "../theme";
 import type { Report } from "../types";
-import { REASON_LABELS, STATUS_COLORS, STATUS_LABELS } from "../utils/reportLabels";
+import {
+  isReportResolved,
+  REASON_LABELS,
+  STATUS_COLORS,
+  STATUS_LABELS,
+} from "../utils/reportLabels";
 
 type Nav = NativeStackNavigationProp<AppRootStackParamList>;
 
@@ -20,20 +26,36 @@ function formatReportDate(isoString: string): string {
   return date.toLocaleDateString("pt-BR");
 }
 
+type ReportView = "pending" | "resolved";
+
+const EMPTY_STATE: Record<ReportView, { icon: IconName; title: string; description: string }> = {
+  pending: {
+    icon: "shield-check-outline",
+    title: "Nenhuma denúncia pendente",
+    description: "Tudo em dia. Novas denúncias aparecem aqui.",
+  },
+  resolved: {
+    icon: "archive-outline",
+    title: "Nenhuma denúncia resolvida",
+    description: "As denúncias que você arquivar, advertir ou banir aparecem aqui.",
+  },
+};
+
 export default function AdminDashboardScreen() {
   const navigation = useNavigation<Nav>();
   const { reports } = useReports();
+  const [view, setView] = useState<ReportView>("pending");
 
-  const sortedReports = useMemo(
-    () =>
-      [...reports].sort((a, b) => {
-        if (a.status === "pending" && b.status !== "pending") return -1;
-        if (a.status !== "pending" && b.status === "pending") return 1;
-        return b.createdAt.localeCompare(a.createdAt);
-      }),
-    [reports]
-  );
-  const pendingCount = reports.filter((r) => r.status === "pending").length;
+  const { pending, resolved } = useMemo(() => {
+    const newestFirst = [...reports].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return {
+      pending: newestFirst.filter((r) => !isReportResolved(r.status)),
+      resolved: newestFirst.filter((r) => isReportResolved(r.status)),
+    };
+  }, [reports]);
+  const visibleReports = view === "pending" ? pending : resolved;
+  const pendingCount = pending.length;
+  const emptyState = EMPTY_STATE[view];
 
   let pendingText = "Nenhuma denúncia pendente";
   if (pendingCount === 1) pendingText = "1 denúncia pendente";
@@ -79,16 +101,31 @@ export default function AdminDashboardScreen() {
         <Text className="text-sm font-medium text-secondary-500">{pendingText}</Text>
       </View>
 
+      <View className="flex-row gap-2 px-5 pb-3" accessibilityRole="radiogroup">
+        <Chip
+          label={`Pendentes (${pending.length})`}
+          selected={view === "pending"}
+          onPress={() => setView("pending")}
+          accessibilityLabel="Denúncias pendentes"
+        />
+        <Chip
+          label={`Resolvidas (${resolved.length})`}
+          selected={view === "resolved"}
+          onPress={() => setView("resolved")}
+          accessibilityLabel="Denúncias resolvidas"
+        />
+      </View>
+
       <FlatList
-        data={sortedReports}
+        data={visibleReports}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={{ padding: 20, paddingTop: 4, flexGrow: 1 }}
         ListEmptyComponent={
           <EmptyState
-            icon="shield-check-outline"
-            title="Sem denúncias"
-            description="Nada para moderar por aqui."
+            icon={emptyState.icon}
+            title={emptyState.title}
+            description={emptyState.description}
           />
         }
       />

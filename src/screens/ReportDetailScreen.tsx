@@ -11,7 +11,12 @@ import SectionCard from "../components/SectionCard";
 import { useReports, useUpdateReportAction } from "../hooks/useReports";
 import type { AppRootStackParamList } from "../navigation/types";
 import type { ReportAction } from "../services/api/reports";
-import { REASON_LABELS, STATUS_COLORS, STATUS_LABELS } from "../utils/reportLabels";
+import {
+  REASON_LABELS,
+  RESOLUTION_DESCRIPTIONS,
+  STATUS_COLORS,
+  STATUS_LABELS,
+} from "../utils/reportLabels";
 
 type Nav = NativeStackNavigationProp<AppRootStackParamList>;
 type Route = RouteProp<AppRootStackParamList, "ReportDetail">;
@@ -47,7 +52,7 @@ export default function ReportDetailScreen() {
   const route = useRoute<Route>();
   const { reportId } = route.params;
   const { reports } = useReports();
-  const { updateReportAction } = useUpdateReportAction();
+  const { updateReportAction, isUpdating } = useUpdateReportAction();
 
   const report = useMemo(() => reports.find((r) => r.id === reportId) ?? null, [reports, reportId]);
 
@@ -66,7 +71,11 @@ export default function ReportDetailScreen() {
         text: "Confirmar",
         style: action === "ban" ? "destructive" : "default",
         onPress: () => {
-          updateReportAction(reportId, action, { onSuccess: () => navigation.goBack() });
+          updateReportAction(reportId, action, {
+            onSuccess: () => navigation.goBack(),
+            onError: () =>
+              Alert.alert("Não foi possível aplicar a ação", "Tente novamente em instantes."),
+          });
         },
       },
     ]);
@@ -142,18 +151,27 @@ export default function ReportDetailScreen() {
             </View>
           </View>
 
-          <View className="gap-3 mt-1">
-            <Text className="text-sm font-bold text-secondary-900">Ações administrativas</Text>
-            {ACTIONS.map(({ action, label, message }) => (
-              <Button
-                key={action}
-                label={label}
-                onPress={() => handleAction(action, label, message)}
-                variant={action === "ban" ? "danger" : "secondary"}
-                fullWidth
-              />
-            ))}
-          </View>
+          {report.status === "pending" ? (
+            <View className="gap-3 mt-1">
+              <Text className="text-sm font-bold text-secondary-900">Ações administrativas</Text>
+              {ACTIONS.map(({ action, label, message }) => (
+                <Button
+                  key={action}
+                  label={label}
+                  onPress={() => handleAction(action, label, message)}
+                  variant={action === "ban" ? "danger" : "secondary"}
+                  disabled={isUpdating}
+                  fullWidth
+                />
+              ))}
+            </View>
+          ) : (
+            <SectionCard title="Resolução">
+              <Text className="text-sm text-secondary-600 leading-5">
+                {RESOLUTION_DESCRIPTIONS[report.status]} Denúncias resolvidas não aceitam nova ação.
+              </Text>
+            </SectionCard>
+          )}
         </View>
       </ScrollView>
     </View>
